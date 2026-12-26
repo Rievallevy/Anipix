@@ -18,13 +18,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android tools
+      - name: Install Android SDK
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-34" \
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install \
+            "platforms;android-34" \
             "build-tools;34.0.0" \
             "ndk;26.1.10909125" \
             "cmake;3.22.1"
@@ -32,15 +31,17 @@ jobs:
       - name: Extract AniPix package
         run: |
           unzip -o AniPix-Semua-Jadi-Satu.zip -d package
-          find package -name AniPix.love
+          GAME=$(find package -name AniPix.love | head -n 1)
+          test -n "$GAME"
+          echo "GAME=$GAME" >> "$GITHUB_ENV"
 
       - name: Prepare LÖVE Android project
         run: |
           git clone --recurse-submodules --depth 1 \
             https://github.com/love2d/love-android.git love-android
 
-          cp "$(find package -name AniPix.love | head -n 1)" \
-            love-android/app/src/embed/assets/game.love
+          mkdir -p love-android/app/src/embed/assets
+          cp "$GAME" love-android/app/src/embed/assets/game.love
 
           cd love-android
           sed -i 's/^app.name=.*/app.name=AniPix/' gradle.properties
@@ -56,5 +57,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AniPix-unsigned-APK
+          name: AniPix-APK
           path: love-android/app/build/outputs/apk/embedNoRecord/release/*.apk
