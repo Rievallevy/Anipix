@@ -28,12 +28,11 @@ jobs:
             "ndk;26.1.10909125" \
             "cmake;3.22.1"
 
-      - name: Extract AniPix package
+      - name: Package AniPix source
         run: |
-          unzip -o AniPix-Semua-Jadi-Satu.zip -d package
-          GAME=$(find package -name AniPix.love | head -n 1)
-          test -n "$GAME"
-          echo "GAME=$GAME" >> "$GITHUB_ENV"
+          zip -r AniPix.love . \
+            -x ".git/*" ".github/*" "*.zip" "*.jks" "conf.lua.backup"
+          echo "GAME=$GITHUB_WORKSPACE/AniPix.love" >> "$GITHUB_ENV"
 
       - name: Prepare LÖVE Android project
         run: |
