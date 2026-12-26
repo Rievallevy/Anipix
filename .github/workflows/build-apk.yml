@@ -47,7 +47,20 @@ jobs:
           sed -i 's/^app.name=.*/app.name=AniPix/' gradle.properties
           sed -i 's/^app.application_id=.*/app.application_id=com.anipix.game/' gradle.properties
           sed -i 's/^app.orientation=.*/app.orientation=landscape/' gradle.properties
-
+      - name: Sign APK
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > anipix-release.jks
+          APK=$(find . -name "*.apk" | head -n 1)
+          $ANDROID_HOME/build-tools/34.0.0/zipalign -f -v 4 "$APK" aligned.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
+            --ks anipix-release.jks \
+            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out AniPix-signed.apk aligned.apk
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Build APK
         run: |
           cd love-android
