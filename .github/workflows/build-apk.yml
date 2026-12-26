@@ -1,0 +1,60 @@
+
+name: Build AniPix APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout AniPix
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.1.10909125" \
+            "cmake;3.22.1"
+
+      - name: Extract AniPix package
+        run: |
+          unzip -o AniPix-Semua-Jadi-Satu.zip -d package
+          find package -name AniPix.love
+
+      - name: Prepare LÖVE Android project
+        run: |
+          git clone --recurse-submodules --depth 1 \
+            https://github.com/love2d/love-android.git love-android
+
+          cp "$(find package -name AniPix.love | head -n 1)" \
+            love-android/app/src/embed/assets/game.love
+
+          cd love-android
+          sed -i 's/^app.name=.*/app.name=AniPix/' gradle.properties
+          sed -i 's/^app.application_id=.*/app.application_id=com.anipix.game/' gradle.properties
+          sed -i 's/^app.orientation=.*/app.orientation=landscape/' gradle.properties
+
+      - name: Build APK
+        run: |
+          cd love-android
+          chmod +x gradlew
+          ./gradlew assembleEmbedNoRecordRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AniPix-unsigned-APK
+          path: love-android/app/build/outputs/apk/embedNoRecord/release/*.apk
