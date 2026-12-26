@@ -39,15 +39,14 @@ jobs:
         run: |
           git clone --recurse-submodules --depth 1 \
             https://github.com/love2d/love-android.git love-android
-
           mkdir -p love-android/app/src/embed/assets
           cp "$GAME" love-android/app/src/embed/assets/game.love
-
           cd love-android
           sed -i 's/^app.name=.*/app.name=AniPix/' gradle.properties
           sed -i 's/^app.application_id=.*/app.application_id=com.anipix.game/' gradle.properties
           sed -i 's/^app.orientation=.*/app.orientation=landscape/' gradle.properties
-            - name: Build APK
+
+      - name: Build APK
         run: |
           cd love-android
           chmod +x gradlew
